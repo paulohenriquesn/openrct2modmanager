@@ -1,7 +1,16 @@
 # OpenRCT2 Mod Manager (unofficial)
 
-A mod manager for [OpenRCT2](https://github.com/OpenRCT2/OpenRCT2), plus its first mod, **Rides+**: profit per
-hour, prices and bulk price changes right in the rides window.
+A mod manager for [OpenRCT2](https://github.com/OpenRCT2/OpenRCT2), with its first mod, **Rides+**: profit per hour,
+prices and bulk price changes right in the rides window.
+
+<p align="center">
+  <img src="docs/images/rides-plus.png" width="620" alt="The rides window with Rides+: a checkbox on every row, Profit/h and Price columns, and the New price bar with Apply to 21">
+</p>
+
+<p align="center">
+  <b><a href="https://github.com/paulohenriquesn/openrct2modmanager/releases/latest">Download</a></b>
+  · for OpenRCT2 v0.5.7 · Windows x64 · English and Português (Brasil)
+</p>
 
 > **Unofficial.** Not affiliated with or endorsed by the OpenRCT2 team. RollerCoaster Tycoon is a trademark of
 > its respective owners. This project contains no game files: you still need your own copy of RollerCoaster
@@ -9,57 +18,43 @@ hour, prices and bulk price changes right in the rides window.
 
 ## Features
 
+### A Mods button in the toolbar
+
+<img src="docs/images/toolbar-button.png" width="580" alt="The top toolbar with the new wrench button, right after the map button">
+
+A wrench button, right after the map button, opens the Mods window.
+
 ### Mods window
 
-A new **wrench button** in the top toolbar, right after the map button, opens the Mods window:
-
-```
- Mods                                                    [x]
- +-------------------------------------------------------+
- | Built-in mods                                         |
- |  [x] Rides+: profit per hour, price and bulk pricing  |
- | Plugins (plugin folder)                               |
- |  [x] My Plugin 1.2                                    |
- |  [ ] old-plugin.js                                    |
- +-------------------------------------------------------+
-  Tick the box to turn a mod on or off. Hover over a
-  mod to see what it does.
- [Open plugin folder]                  Mod Manager v1.0.0
-```
+<img src="docs/images/mods-window.png" width="420" alt="The Mods window: Rides+ under Built-in mods, and three plugins, one of them turned off">
 
 - Lists the built-in mods and every `.js` plugin in your OpenRCT2 `plugin` folder.
 - Tick or untick to turn them on or off. No restart needed.
 - Turning a plugin off renames it to `.js.disabled` (OpenRCT2 does not load those) and unloads it at once.
   Turning it on renames it back and starts it. Plugins can't be switched during a multiplayer game.
-- **Open plugin folder** opens `Documents\OpenRCT2\plugin`.
+- Hover over a mod to read what it does. **Open plugin folder** opens `Documents\OpenRCT2\plugin`.
 
-### Rides+ (the first mod)
+### Rides+
 
-Adds to the rides window (all three tabs: rides, shops and stalls, toilets and information kiosks):
-
-```
- Rides                                                               [x]
-  [ ] Ride name           Status          v   Profit/h      Price v
-  [x] Boat Hire 1         8 people on ride    £253.60       £2.50
-  [x] Spiral Slide 1      1 person on ride    -£12.30       £2.50
-  [ ] Ferris Wheel 1      4 people on ride    £96.10        £1.20
-  [x] Merry-Go-Round 1    Closed              -             £2.50
-  [Select all]  New price: [ £2.50   - + ]  [Apply to 3]
-  Number of rides: 4                            Price applied to 3
-```
+The picture at the top. In the rides window (all three tabs: rides, shops and stalls, toilets and information
+kiosks):
 
 - **Profit/h** column (red when the ride loses money) and **Price** column. Click either header to sort.
 - A **checkbox on every row** and a **Select all** button (it respects the search box).
 - **New price**: the `-` and `+` buttons move one game price step, or click the value and type it.
-- **Apply to N** sets that price on every ticked ride at once.
+- **Apply to N** sets that price on every ticked ride at once. Unticked rides keep their price.
 - Rides without a price of their own show `-` and are skipped: attractions when the park charges only for
-  entry, cash machines and first aid. For shops and stalls the price is the one of the main item.
+  entry, cash machines and first aid. For shops and stalls it is the price of the main item.
 - Turn Rides+ off in the Mods window and the rides window goes back to the original layout immediately.
 
-### Languages
+### English and Brazilian Portuguese
 
-The mod manager and Rides+ are translated to **English** and **Brazilian Portuguese**. Other languages fall
-back to English, like the rest of OpenRCT2.
+Everything the mod manager adds is translated to English and Brazilian Portuguese. Other languages fall back to
+English, like the rest of OpenRCT2.
+
+| Rides+ in Português (Brasil) | Mods window in Português (Brasil) |
+|---|---|
+| <img src="docs/images/rides-plus-pt-br.png" width="400" alt="Rides+ in Brazilian Portuguese, with prices in R$"> | <img src="docs/images/mods-window-pt-br.png" width="300" alt="The Mods window in Brazilian Portuguese"> |
 
 ## Install (Windows x64)
 
@@ -68,10 +63,10 @@ This build is for **OpenRCT2 v0.5.7** only.
 1. Download `OpenRCT2-v0.5.7-windows-portable-x64.zip` from the official
    [OpenRCT2 v0.5.7 release](https://github.com/OpenRCT2/OpenRCT2/releases/tag/v0.5.7) and extract it to a new
    folder, for example `C:\Games\OpenRCT2-modmanager`.
-2. Download the zip from this project's [Releases](https://github.com/paulohenriquesn/openrct2modmanager/releases)
-   and extract it **into the same folder**, replacing the files when asked. It replaces `openrct2.exe`,
-   `openrct2.com` and the files in `data\language`.
-3. Run `openrct2.exe`.
+2. Download the zip from the [latest release](https://github.com/paulohenriquesn/openrct2modmanager/releases/latest)
+   of this project and extract it **into the same folder**, replacing the files when asked. It replaces
+   `openrct2.exe`, `openrct2.com` and the files in `data\language`.
+3. Run `openrct2.exe` and click the wrench button.
 
 Using a separate folder keeps your official OpenRCT2 untouched. Saves, settings and plugins live in
 `Documents\OpenRCT2` and are shared with any other OpenRCT2 v0.5.7 install. Parks saved with this build open in
