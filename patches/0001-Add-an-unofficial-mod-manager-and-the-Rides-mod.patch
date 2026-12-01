@@ -1,0 +1,1558 @@
+From d9c591dc29311cca4538292829c2ac978dd64320 Mon Sep 17 00:00:00 2001
+From: Paulo Henrique <contato@paulohenriquesn.com>
+Date: Tue, 1 Dec 2026 19:43:40 -0300
+Subject: [PATCH] Add an unofficial mod manager and the Rides+ mod
+
+- A wrench button in the top toolbar, right after the map, opens the new
+  Mods window.
+- The Mods window lists the built-in mods (config.ini, section [mods]) and
+  the .js plugins in the plugin folder. Turning a plugin off renames it to
+  .js.disabled and unloads it at once; turning it on renames it back and
+  starts it.
+- Rides+ adds to the ride list: profit per hour and price columns, a
+  checkbox on every row, Select all and one new price applied to every
+  ticked ride. Rides without a price of their own are skipped.
+- Console commands: open mods, open ride_list and screenshot.
+- The full version text gains " + Mod Manager v1.0.0".
+- Texts in English (en-GB) and Brazilian Portuguese (pt-BR).
+---
+ data/language/en-GB.txt                       |  28 ++
+ data/language/pt-BR.txt                       |  28 ++
+ src/openrct2-ui/UiStringIds.h                 |  31 ++
+ src/openrct2-ui/WindowManager.cpp             |   2 +
+ src/openrct2-ui/interface/Theme.cpp           |   1 +
+ src/openrct2-ui/libopenrct2ui.vcxproj         |   1 +
+ src/openrct2-ui/windows/Mods.cpp              | 465 ++++++++++++++++++
+ src/openrct2-ui/windows/RideList.cpp          | 459 ++++++++++++++++-
+ src/openrct2-ui/windows/TopToolbar.cpp        |  15 +
+ src/openrct2-ui/windows/Windows.h             |   3 +
+ src/openrct2/Version.cpp                      |   1 +
+ src/openrct2/Version.h                        |   3 +
+ src/openrct2/config/Config.cpp                |  20 +
+ src/openrct2/config/Config.h                  |   7 +
+ src/openrct2/interface/InteractiveConsole.cpp |  21 +
+ src/openrct2/interface/WindowClasses.h        |   1 +
+ src/openrct2/scripting/ScriptEngine.cpp       |  23 +
+ src/openrct2/scripting/ScriptEngine.h         |   2 +
+ 18 files changed, 1102 insertions(+), 9 deletions(-)
+ create mode 100644 src/openrct2-ui/windows/Mods.cpp
+
+diff --git a/data/language/en-GB.txt b/data/language/en-GB.txt
+index 17a1414..aa4c1a0 100644
+--- a/data/language/en-GB.txt
++++ b/data/language/en-GB.txt
+@@ -3872,3 +3872,31 @@ STR_7078    :Pine green
+ STR_7079    :Ruby
+ STR_7080    :Deep blue
+ STR_7081    :Silver
++STR_7900    :Mods: turn mods and plugins on or off
++STR_7901    :Mods
++STR_7902    :Built-in mods
++STR_7903    :Plugins (plugin folder)
++STR_7904    :No plugins installed
++STR_7905    :Open plugin folder
++STR_7906    :Plugins can't be turned on or off during a multiplayer game.
++STR_7907    :Plugin {STRING}{NEWLINE}File: {STRING}
++STR_7908    :Disabled plugin. Turn it on to load the file again.{NEWLINE}File: {STRING}
++STR_7909    :Tick the box to turn a mod on or off. Hover over a mod to see what it does.
++STR_7910    :Rides+: profit per hour, price and bulk pricing
++STR_7911    :In the rides window: profit per hour and price columns, a checkbox on every row, Select all and one new price for every ticked ride at once.
++STR_7912    :Profit/h
++STR_7913    :Price
++STR_7914    :Profit per hour. Click to sort.
++STR_7915    :Ride or item price. Click to sort.
++STR_7916    :Select all
++STR_7917    :Select none
++STR_7918    :Ticks or unticks every row in the list (respects the search)
++STR_7919    :New price:
++STR_7920    :Price for the ticked rides. Click the value to type it.
++STR_7921    :Apply to {COMMA16}
++STR_7922    :Changes the price of every ticked ride at once
++STR_7923    :Price applied to {COMMA16}
++STR_7924    :Price applied to {COMMA16}; {COMMA16} without an editable price
++STR_7925    :-
++STR_7926    :Couldn't rename the plugin file.
++STR_7927    :Mod Manager v{STRING}
+diff --git a/data/language/pt-BR.txt b/data/language/pt-BR.txt
+index 9c1ad00..327ac39 100644
+--- a/data/language/pt-BR.txt
++++ b/data/language/pt-BR.txt
+@@ -3862,3 +3862,31 @@ STR_7078    :Verde-pinho
+ STR_7079    :Rubi
+ STR_7080    :Azul escuro
+ STR_7081    :Prateado
++STR_7900    :Mods: ligar e desligar mods e plugins
++STR_7901    :Mods
++STR_7902    :Mods do jogo
++STR_7903    :Plugins (pasta plugin)
++STR_7904    :Nenhum plugin instalado
++STR_7905    :Abrir pasta de plugins
++STR_7906    :Não dá para ligar ou desligar plugins numa partida multiplayer.
++STR_7907    :Plugin {STRING}{NEWLINE}Arquivo: {STRING}
++STR_7908    :Plugin desligado. Ligue para o jogo carregar o arquivo de novo.{NEWLINE}Arquivo: {STRING}
++STR_7909    :Marque a caixa para ligar ou desligar. Passe o mouse num mod para ver o que ele faz.
++STR_7910    :Atrações+: lucro por hora, preço e preço em massa
++STR_7911    :Na janela de atrações: colunas de lucro por hora e preço, uma caixa de seleção em cada linha, Selecionar todos e um preço novo para todas as marcadas de uma vez.
++STR_7912    :Lucro/h
++STR_7913    :Preço
++STR_7914    :Lucro por hora. Clique para ordenar.
++STR_7915    :Preço da atração ou do produto. Clique para ordenar.
++STR_7916    :Selecionar todos
++STR_7917    :Desmarcar todos
++STR_7918    :Marca ou desmarca todas as linhas da lista (respeita a busca)
++STR_7919    :Novo preço:
++STR_7920    :Preço que vai para as atrações marcadas. Clique no valor para digitar.
++STR_7921    :Aplicar em {COMMA16}
++STR_7922    :Muda o preço de todas as atrações marcadas de uma vez
++STR_7923    :Preço aplicado em {COMMA16}
++STR_7924    :Preço aplicado em {COMMA16}; {COMMA16} sem preço editável
++STR_7925    :-
++STR_7926    :Não consegui renomear o arquivo do plugin.
++STR_7927    :Gerenciador de mods v{STRING}
+diff --git a/src/openrct2-ui/UiStringIds.h b/src/openrct2-ui/UiStringIds.h
+index 8c3c5a0..76b2b08 100644
+--- a/src/openrct2-ui/UiStringIds.h
++++ b/src/openrct2-ui/UiStringIds.h
+@@ -2313,5 +2313,36 @@ namespace OpenRCT2
+         STR_ADJUST_LARGER_WATER_TIP = 2381,
+         STR_ADJUST_SMALLER_WATER_TIP = 2380,
+         STR_WATER = 2383,
++
++        // Mod Manager (unofficial): the Mods window (top toolbar button) and the Rides+ mod.
++        // Range 7900-7949 is reserved for the mod manager; the texts are in en-GB.txt and pt-BR.txt.
++        STR_MODS_TOOLBAR_TIP = 7900,
++        STR_MODS_WINDOW_TITLE = 7901,
++        STR_MODS_SECTION_BUILTIN = 7902,
++        STR_MODS_SECTION_PLUGINS = 7903,
++        STR_MODS_NO_PLUGINS = 7904,
++        STR_MODS_OPEN_PLUGIN_FOLDER = 7905,
++        STR_MODS_PLUGINS_MULTIPLAYER = 7906,
++        STR_MODS_PLUGIN_DESC = 7907,
++        STR_MODS_PLUGIN_DISABLED_DESC = 7908,
++        STR_MODS_HINT = 7909,
++        STR_MODS_RIDE_LIST_PLUS_NAME = 7910,
++        STR_MODS_RIDE_LIST_PLUS_DESC = 7911,
++        STR_MODS_COLUMN_PROFIT = 7912,
++        STR_MODS_COLUMN_PRICE = 7913,
++        STR_MODS_COLUMN_PROFIT_TIP = 7914,
++        STR_MODS_COLUMN_PRICE_TIP = 7915,
++        STR_MODS_SELECT_ALL = 7916,
++        STR_MODS_SELECT_NONE = 7917,
++        STR_MODS_SELECT_ALL_TIP = 7918,
++        STR_MODS_NEW_PRICE = 7919,
++        STR_MODS_NEW_PRICE_TIP = 7920,
++        STR_MODS_APPLY_COUNT = 7921,
++        STR_MODS_APPLY_TIP = 7922,
++        STR_MODS_APPLIED = 7923,
++        STR_MODS_APPLIED_SKIPPED = 7924,
++        STR_MODS_PRICE_UNAVAILABLE = 7925,
++        STR_MODS_CANT_CHANGE_PLUGIN = 7926,
++        STR_MODS_VERSION = 7927,
+     };
+ } // namespace OpenRCT2
+diff --git a/src/openrct2-ui/WindowManager.cpp b/src/openrct2-ui/WindowManager.cpp
+index 5bfd1bf..725a9f8 100644
+--- a/src/openrct2-ui/WindowManager.cpp
++++ b/src/openrct2-ui/WindowManager.cpp
+@@ -161,6 +161,8 @@ public:
+                 return TransparencyOpen();
+             case WindowClass::assetPacks:
+                 return AssetPacksOpen();
++            case WindowClass::mods:
++                return ModsOpen();
+             case WindowClass::editorParkEntrance:
+                 return EditorParkEntranceOpen();
+             case WindowClass::editorStepController:
+diff --git a/src/openrct2-ui/interface/Theme.cpp b/src/openrct2-ui/interface/Theme.cpp
+index 4acda33..27cc342 100644
+--- a/src/openrct2-ui/interface/Theme.cpp
++++ b/src/openrct2-ui/interface/Theme.cpp
+@@ -172,6 +172,7 @@ namespace OpenRCT2::Ui
+         { WindowClass::sceneryScatter,              "WC_SCENERY_SCATTER",                STR_THEMES_WINDOW_SCENERY_SCATTER,                { opaque(Drawing::Colour::darkGreen),               opaque(Drawing::Colour::darkGreen)                                                                                   } },
+         { WindowClass::options,                     "WC_OPTIONS",                        STR_THEMES_WINDOW_OPTIONS,                        { opaque(Drawing::Colour::grey),                     opaque(Drawing::Colour::lightBlue),               opaque(Drawing::Colour::lightBlue)                                          } },
+         { WindowClass::assetPacks,                  "WC_ASSET_PACKS",                    STR_ASSET_PACKS,                                  { opaque(Drawing::Colour::lightBlue),               opaque(Drawing::Colour::lightBlue),               opaque(Drawing::Colour::lightBlue)                                          } },
++        { WindowClass::mods,                        "WC_MODS",                           STR_MODS_WINDOW_TITLE,                            { opaque(Drawing::Colour::grey),                     opaque(Drawing::Colour::lightBlue),               opaque(Drawing::Colour::lightBlue)                                          } },
+         { WindowClass::footpath,                    "WC_FOOTPATH",                       STR_THEMES_WINDOW_FOOTPATH,                       { opaque(Drawing::Colour::darkBrown),               opaque(Drawing::Colour::darkBrown),               opaque(Drawing::Colour::darkBrown)                                          } },
+         { WindowClass::land,                        "WC_LAND",                           STR_THEMES_WINDOW_LAND,                           { opaque(Drawing::Colour::darkBrown),               opaque(Drawing::Colour::darkBrown),               opaque(Drawing::Colour::darkBrown)                                          } },
+         { WindowClass::water,                       "WC_WATER",                          STR_THEMES_WINDOW_WATER,                          { opaque(Drawing::Colour::darkBrown),               opaque(Drawing::Colour::darkBrown),               opaque(Drawing::Colour::darkBrown)                                          } },
+diff --git a/src/openrct2-ui/libopenrct2ui.vcxproj b/src/openrct2-ui/libopenrct2ui.vcxproj
+index 54d0ec8..94567aa 100644
+--- a/src/openrct2-ui/libopenrct2ui.vcxproj
++++ b/src/openrct2-ui/libopenrct2ui.vcxproj
+@@ -171,6 +171,7 @@
+     <ClCompile Include="WindowManager.cpp" />
+     <ClCompile Include="windows\About.cpp" />
+     <ClCompile Include="windows\AssetPacks.cpp" />
++    <ClCompile Include="windows\Mods.cpp" />
+     <ClCompile Include="windows\Banner.cpp" />
+     <ClCompile Include="windows\Changelog.cpp" />
+     <ClCompile Include="windows\Cheats.cpp" />
+diff --git a/src/openrct2-ui/windows/Mods.cpp b/src/openrct2-ui/windows/Mods.cpp
+new file mode 100644
+index 0000000..1ad06d7
+--- /dev/null
++++ b/src/openrct2-ui/windows/Mods.cpp
+@@ -0,0 +1,465 @@
++/*****************************************************************************
++ * Copyright (c) 2014-2026 OpenRCT2 developers
++ *
++ * For a complete list of all authors, please refer to contributors.md
++ * Interested in contributing? Visit https://github.com/OpenRCT2/OpenRCT2
++ *
++ * OpenRCT2 is licensed under the GNU General Public License version 3.
++ *****************************************************************************/
++
++// Mod Manager (unofficial): the Mods window. Opened by the wrench button in the top toolbar, it lists the
++// built-in mods of this build (stored in config.ini, section [mods]) and the .js plugins in the plugin
++// folder (turning a plugin off renames the file to .js.disabled, which the game does not load).
++
++#include "../UiStringIds.h"
++
++#include <algorithm>
++#include <openrct2-ui/interface/Widget.h>
++#include <openrct2-ui/interface/Window.h>
++#include <openrct2-ui/windows/Windows.h>
++#include <openrct2/Context.h>
++#include <openrct2/PlatformEnvironment.h>
++#include <openrct2/SpriteIds.h>
++#include <openrct2/Version.h>
++#include <openrct2/config/Config.h>
++#include <openrct2/core/File.h>
++#include <openrct2/core/FileScanner.h>
++#include <openrct2/core/Path.hpp>
++#include <openrct2/core/String.hpp>
++#include <openrct2/drawing/ColourMap.h>
++#include <openrct2/drawing/Rectangle.h>
++#include <openrct2/drawing/RenderTarget.h>
++#include <openrct2/drawing/Text.h>
++#include <openrct2/localisation/Formatter.h>
++#include <openrct2/localisation/StringIds.h>
++#include <openrct2/network/Network.h>
++#include <openrct2/ui/UiContext.h>
++#include <openrct2/ui/WindowManager.h>
++
++#ifdef ENABLE_SCRIPTING
++    #include <openrct2/scripting/Plugin.h>
++    #include <openrct2/scripting/ScriptEngine.h>
++#endif
++
++using namespace OpenRCT2::Drawing;
++
++namespace OpenRCT2::Ui::Windows
++{
++    static constexpr StringId kWindowTitle = STR_MODS_WINDOW_TITLE;
++    static constexpr ScreenSize kWindowSize = { 420, 262 };
++    static constexpr int32_t kDescriptionHeight = 44;
++    static constexpr u8string_view kDisabledSuffix = u8".disabled";
++
++    enum WindowModsWidgetIdx : WidgetIndex
++    {
++        WIDX_BACKGROUND,
++        WIDX_TITLE,
++        WIDX_CLOSE,
++        WIDX_LIST,
++        WIDX_OPEN_PLUGIN_FOLDER,
++    };
++
++    // clang-format off
++    static constexpr auto kWindowModsWidgets = makeWidgets(
++        makeWindowShim(kWindowTitle, kWindowSize),
++        makeWidget({ 6, 18 }, { 408, 160 }, WidgetType::scroll, WindowColour::secondary, SCROLL_VERTICAL),
++        makeWidget({ 6, 0 }, { 160, 14 }, WidgetType::button, WindowColour::secondary, STR_MODS_OPEN_PLUGIN_FOLDER)
++    );
++    // clang-format on
++
++    // Built-in mods. To add one: a field in Config::Mods (Config.h and Config.cpp), a name and a description
++    // in UiStringIds.h and the language files, and a line here.
++    struct BuiltinMod
++    {
++        StringId name;
++        StringId description;
++        bool Config::Mods::* flag;
++    };
++
++    static constexpr BuiltinMod kBuiltinMods[] = {
++        { STR_MODS_RIDE_LIST_PLUS_NAME, STR_MODS_RIDE_LIST_PLUS_DESC, &Config::Mods::rideListPlus },
++    };
++
++    enum class ModRowKind : uint8_t
++    {
++        section,
++        builtin,
++        plugin,
++        note,
++    };
++
++    struct ModRow
++    {
++        ModRowKind kind{};
++        StringId text{ kStringIdNone };
++        size_t builtinIndex{};
++        u8string path;
++        u8string label;
++        u8string version;
++        bool enabled{};
++    };
++
++    class ModsWindow final : public Window
++    {
++    private:
++        static constexpr int32_t kItemHeight = kScrollableRowHeight + 1;
++        static constexpr int32_t kCheckBoxSize = kItemHeight - 3;
++        std::vector<ModRow> _rows;
++        std::optional<size_t> _highlightedIndex;
++
++    public:
++        void onOpen() override
++        {
++            setWidgets(kWindowModsWidgets);
++            WindowInitScrollWidgets(*this);
++            RefreshRows();
++        }
++
++        void onMouseUp(WidgetIndex widgetIndex) override
++        {
++            switch (widgetIndex)
++            {
++                case WIDX_CLOSE:
++                    close();
++                    break;
++                case WIDX_OPEN_PLUGIN_FOLDER:
++                {
++                    auto context = GetContext();
++                    auto& env = context->GetPlatformEnvironment();
++                    auto folder = env.GetDirectoryPath(DirBase::user, DirId::plugins);
++                    Path::CreateDirectory(folder);
++                    context->GetUiContext().OpenFolder(folder);
++                    break;
++                }
++            }
++        }
++
++        void onPeriodicUpdate() override
++        {
++            // Picks up plugin files added or removed while the window is open.
++            RefreshRows();
++        }
++
++        ScreenSize onScrollGetSize(int32_t scrollIndex) override
++        {
++            return { 0, static_cast<int32_t>(_rows.size()) * kItemHeight };
++        }
++
++        void onScrollMouseDown(int32_t scrollIndex, const ScreenCoordsXY& screenCoords) override
++        {
++            auto index = GetRowIndex(screenCoords);
++            if (!index)
++                return;
++
++            auto& row = _rows[*index];
++            if (row.kind == ModRowKind::builtin)
++            {
++                ToggleBuiltin(row);
++            }
++            else if (row.kind == ModRowKind::plugin)
++            {
++                TogglePlugin(row);
++            }
++        }
++
++        void onScrollMouseOver(int32_t scrollIndex, const ScreenCoordsXY& screenCoords) override
++        {
++            auto index = GetRowIndex(screenCoords);
++            if (_highlightedIndex != index)
++            {
++                _highlightedIndex = index;
++                invalidate();
++            }
++        }
++
++        void onPrepareDraw() override
++        {
++            auto& list = widgets[WIDX_LIST];
++            list.left = 6;
++            list.right = width - 7;
++            list.top = widgets[WIDX_TITLE].bottom + 4;
++            list.bottom = height - 6 - 14 - 4 - kDescriptionHeight - 4;
++
++            auto& button = widgets[WIDX_OPEN_PLUGIN_FOLDER];
++            button.left = 6;
++            button.right = button.left + 159;
++            button.bottom = height - 6;
++            button.top = button.bottom - 13;
++
++#ifndef ENABLE_SCRIPTING
++            button.setHidden();
++#endif
++        }
++
++        void onDraw(RenderTarget& rt) override
++        {
++            drawWidgets(rt);
++
++            // Description of the row under the mouse, or a hint.
++            const auto& list = widgets[WIDX_LIST];
++            auto descPos = windowPos + ScreenCoordsXY{ list.left + 2, list.bottom + 5 };
++            auto descWidth = list.width() - 4;
++
++            auto ft = Formatter();
++            StringId descId = STR_MODS_HINT;
++            if (_highlightedIndex && *_highlightedIndex < _rows.size())
++            {
++                const auto& row = _rows[*_highlightedIndex];
++                if (row.kind == ModRowKind::builtin)
++                {
++                    descId = kBuiltinMods[row.builtinIndex].description;
++                }
++                else if (row.kind == ModRowKind::plugin)
++                {
++                    auto fileName = Path::GetFileName(row.path);
++                    if (row.enabled)
++                    {
++                        _descriptionName = row.version.empty() ? row.label : row.label + " " + row.version;
++                        _descriptionFile = fileName;
++                        descId = STR_MODS_PLUGIN_DESC;
++                        ft.Add<const char*>(_descriptionName.c_str());
++                        ft.Add<const char*>(_descriptionFile.c_str());
++                    }
++                    else
++                    {
++                        _descriptionFile = fileName;
++                        descId = STR_MODS_PLUGIN_DISABLED_DESC;
++                        ft.Add<const char*>(_descriptionFile.c_str());
++                    }
++                }
++            }
++            drawTextWrapped(rt, descPos, descWidth, descId, ft, { colours[1] });
++
++            const auto& button = widgets[WIDX_OPEN_PLUGIN_FOLDER];
++            auto versionFt = Formatter();
++            versionFt.Add<const char*>(OPENRCT2_MOD_MANAGER_VERSION);
++            drawText(
++                rt, windowPos + ScreenCoordsXY{ width - 7, button.top + 1 }, STR_MODS_VERSION, versionFt,
++                { colours[1], TextAlignment::right });
++        }
++
++        void onScrollDraw(int32_t scrollIndex, RenderTarget& rt) override
++        {
++            auto rtCoords = ScreenCoordsXY{ rt.x, rt.y };
++            Rectangle::fill(
++                rt, { rtCoords, rtCoords + ScreenCoordsXY{ rt.width - 1, rt.height - 1 } },
++                getColourMap(colours[1].colour).midLight);
++
++            const auto listWidth = widgets[WIDX_LIST].width() - 1;
++            auto y = 0;
++            for (size_t i = 0; i < _rows.size(); i++, y += kItemHeight)
++            {
++                if (y > rt.y + rt.height)
++                    break;
++                if (y + kItemHeight < rt.y)
++                    continue;
++
++                const auto& row = _rows[i];
++                const auto isHighlighted = _highlightedIndex == i;
++                const auto canToggle = row.kind == ModRowKind::builtin || row.kind == ModRowKind::plugin;
++                if (isHighlighted && canToggle)
++                {
++                    Rectangle::fill(rt, { { 0, y }, { listWidth, y + kItemHeight - 1 } }, getColourMap(colours[1].colour).midDark);
++                }
++
++                auto ft = Formatter();
++                switch (row.kind)
++                {
++                    case ModRowKind::section:
++                        ft.Add<StringId>(row.text);
++                        drawTextEllipsised(rt, { 2, y + 1 }, listWidth - 4, STR_WINDOW_COLOUR_2_STRINGID, ft);
++                        break;
++                    case ModRowKind::note:
++                        ft.Add<StringId>(row.text);
++                        drawTextEllipsised(rt, { 18, y + 1 }, listWidth - 20, STR_BLACK_STRING, ft);
++                        break;
++                    case ModRowKind::builtin:
++                    {
++                        const auto& mod = kBuiltinMods[row.builtinIndex];
++                        ft.Add<StringId>(mod.name);
++                        PaintCheckbox(rt, { { 4, y + 1 }, { 4 + kCheckBoxSize + 1, y + 1 + kCheckBoxSize } }, row.enabled);
++                        drawTextEllipsised(rt, { 18, y + 1 }, listWidth - 20, STR_BLACK_STRING, ft);
++                        break;
++                    }
++                    case ModRowKind::plugin:
++                    {
++                        ft.Add<StringId>(STR_STRING);
++                        ft.Add<const char*>(row.label.c_str());
++                        PaintCheckbox(rt, { { 4, y + 1 }, { 4 + kCheckBoxSize + 1, y + 1 + kCheckBoxSize } }, row.enabled);
++                        drawTextEllipsised(rt, { 18, y + 1 }, listWidth - 20, STR_BLACK_STRING, ft);
++                        break;
++                    }
++                }
++            }
++        }
++
++    private:
++        u8string _descriptionName;
++        u8string _descriptionFile;
++
++        void PaintCheckbox(RenderTarget& rt, const ScreenRect& rect, bool checked)
++        {
++            Rectangle::fillInset(
++                rt, rect, colours[1], Rectangle::BorderStyle::inset, Rectangle::FillBrightness::dark,
++                Rectangle::FillMode::dontLightenWhenInset);
++            if (checked)
++            {
++                auto checkmark = Formatter();
++                checkmark.Add<StringId>(STR_STRING);
++                checkmark.Add<const char*>(kCheckMarkString);
++                drawText(rt, ScreenCoordsXY{ rect.getLeft() + 1, rect.getTop() }, STR_WINDOW_COLOUR_2_STRINGID, checkmark);
++            }
++        }
++
++        std::optional<size_t> GetRowIndex(const ScreenCoordsXY& pos) const
++        {
++            if (pos.y < 0)
++                return std::nullopt;
++            const auto index = static_cast<size_t>(pos.y / kItemHeight);
++            if (index >= _rows.size())
++                return std::nullopt;
++            return index;
++        }
++
++        void RefreshRows()
++        {
++            std::vector<ModRow> rows;
++
++            rows.push_back({ .kind = ModRowKind::section, .text = STR_MODS_SECTION_BUILTIN });
++            const auto& mods = Config::Get().mods;
++            for (size_t i = 0; i < std::size(kBuiltinMods); i++)
++            {
++                rows.push_back({ .kind = ModRowKind::builtin, .builtinIndex = i, .enabled = mods.*(kBuiltinMods[i].flag) });
++            }
++
++#ifdef ENABLE_SCRIPTING
++            rows.push_back({ .kind = ModRowKind::section, .text = STR_MODS_SECTION_PLUGINS });
++            auto plugins = ScanPluginFiles();
++            if (plugins.empty())
++            {
++                rows.push_back({ .kind = ModRowKind::note, .text = STR_MODS_NO_PLUGINS });
++            }
++            for (auto& plugin : plugins)
++            {
++                rows.push_back(std::move(plugin));
++            }
++#endif
++
++            const auto changed = rows.size() != _rows.size()
++                || !std::equal(rows.begin(), rows.end(), _rows.begin(), [](const ModRow& a, const ModRow& b) {
++                       return a.kind == b.kind && a.enabled == b.enabled && a.path == b.path && a.label == b.label;
++                   });
++            if (changed)
++            {
++                _rows = std::move(rows);
++                if (_highlightedIndex && *_highlightedIndex >= _rows.size())
++                    _highlightedIndex = std::nullopt;
++                invalidate();
++            }
++        }
++
++        void ToggleBuiltin(ModRow& row)
++        {
++            auto& mods = Config::Get().mods;
++            auto& flag = mods.*(kBuiltinMods[row.builtinIndex].flag);
++            flag = !flag;
++            row.enabled = flag;
++            Config::Save();
++
++            // Windows that host a mod read the flag every frame; redraw them now.
++            auto* windowMgr = GetWindowManager();
++            windowMgr->InvalidateByClass(WindowClass::rideList);
++            invalidate();
++        }
++
++#ifdef ENABLE_SCRIPTING
++        static bool IsDisabledPluginPath(u8string_view path)
++        {
++            return String::endsWith(path, kDisabledSuffix, true);
++        }
++
++        std::vector<ModRow> ScanPluginFiles() const
++        {
++            std::vector<ModRow> result;
++
++            auto context = GetContext();
++            auto& env = context->GetPlatformEnvironment();
++            auto base = env.GetDirectoryPath(DirBase::user, DirId::plugins);
++            if (!Path::DirectoryExists(base))
++                return result;
++
++            auto& scriptEngine = context->GetScriptEngine();
++            const auto& loadedPlugins = scriptEngine.GetPlugins();
++
++            for (auto pattern : { u8"*.js", u8"*.js.disabled" })
++            {
++                auto scanner = Path::scanDirectory(Path::Combine(base, pattern), true);
++                while (scanner->next())
++                {
++                    auto path = u8string(scanner->getPath());
++                    if (path.find("/node_modules/") != u8string::npos || path.find("\\node_modules\\") != u8string::npos)
++                        continue;
++
++                    ModRow row;
++                    row.kind = ModRowKind::plugin;
++                    row.path = path;
++                    row.enabled = !IsDisabledPluginPath(path);
++
++                    auto fileName = Path::GetFileName(path);
++                    row.label = row.enabled ? fileName : fileName.substr(0, fileName.size() - kDisabledSuffix.size());
++                    if (row.enabled)
++                    {
++                        auto it = std::find_if(loadedPlugins.begin(), loadedPlugins.end(), [&path](const auto& plugin) {
++                            return Path::Equals(plugin->GetPath(), path);
++                        });
++                        if (it != loadedPlugins.end())
++                        {
++                            const auto& metadata = (*it)->GetMetadata();
++                            if (!metadata.Name.empty())
++                                row.label = metadata.Name;
++                            row.version = metadata.Version;
++                        }
++                    }
++                    result.push_back(std::move(row));
++                }
++            }
++
++            std::sort(result.begin(), result.end(), [](const ModRow& a, const ModRow& b) {
++                return String::logicalCmp(a.label.c_str(), b.label.c_str()) < 0;
++            });
++            return result;
++        }
++
++        void TogglePlugin(const ModRow& row)
++        {
++            if (Network::GetMode() != Network::Mode::none)
++            {
++                ContextShowError(kWindowTitle, STR_MODS_PLUGINS_MULTIPLAYER, {});
++                return;
++            }
++
++            u8string newPath = row.enabled ? row.path + u8string(kDisabledSuffix)
++                                           : row.path.substr(0, row.path.size() - kDisabledSuffix.size());
++            if (File::Exists(newPath) || !File::Move(row.path, newPath))
++            {
++                ContextShowError(kWindowTitle, STR_MODS_CANT_CHANGE_PLUGIN, {});
++                return;
++            }
++
++            GetContext()->GetScriptEngine().RescanPluginsForModsManager();
++            RefreshRows();
++        }
++#else
++        void TogglePlugin(const ModRow&)
++        {
++        }
++#endif
++    };
++
++    WindowBase* ModsOpen()
++    {
++        auto* windowMgr = GetWindowManager();
++        WindowFlags flags = { WindowFlag::autoPosition, WindowFlag::centreScreen };
++        return windowMgr->FocusOrCreate<ModsWindow>(WindowClass::mods, kWindowSize, flags);
++    }
++} // namespace OpenRCT2::Ui::Windows
+diff --git a/src/openrct2-ui/windows/RideList.cpp b/src/openrct2-ui/windows/RideList.cpp
+index 80f24d3..1eb20f9 100644
+--- a/src/openrct2-ui/windows/RideList.cpp
++++ b/src/openrct2-ui/windows/RideList.cpp
+@@ -32,6 +32,19 @@
+ #include <openrct2/ui/WindowManager.h>
+ #include <openrct2/windows/Intent.h>
+ 
++// Mod Manager: Rides+ mod (profit per hour, price, selection and bulk pricing)
++#include "../UiStringIds.h"
++
++#include <openrct2/actions/ride/RideSetPriceAction.h>
++#include <openrct2/config/Config.h>
++#include <openrct2/localisation/Currency.h>
++#include <openrct2/localisation/Formatting.h>
++#include <openrct2/ride/RideData.h>
++#include <openrct2/ride/RideEntry.h>
++#include <openrct2/ride/ShopItem.h>
++#include <openrct2/world/Park.h>
++#include <unordered_set>
++
+ using namespace OpenRCT2::Drawing;
+ 
+ namespace OpenRCT2::Ui::Windows
+@@ -39,6 +52,13 @@ namespace OpenRCT2::Ui::Windows
+     static constexpr StringId kWindowTitle = kStringIdNone;
+     static constexpr ScreenSize kWindowSize = { 340, 240 };
+ 
++    // Mod Manager: with Rides+ on, the window is wider to fit profit/h, price and the bulk price bar.
++    static constexpr ScreenSize kModWindowSize = { 540, 300 };
++    static constexpr ScreenSize kModMinSize = { 470, 240 };
++    static constexpr ScreenSize kModMaxSize = { 1080, 900 };
++    static constexpr int16_t kModSelectColumnWidth = 14;
++    static constexpr uint16_t kModSortPrice = 100; // listInformationType outside the dropdown: sort by price
++
+     enum
+     {
+         PAGE_RIDES,
+@@ -66,6 +86,17 @@ namespace OpenRCT2::Ui::Windows
+         WIDX_CLOSE_LIGHT,
+         WIDX_OPEN_LIGHT,
+         WIDX_QUICK_DEMOLISH,
++
++        // Mod Manager: Rides+ (hidden while the mod is off)
++        WIDX_MOD_HEADER_SELECT,
++        WIDX_MOD_HEADER_PROFIT,
++        WIDX_MOD_HEADER_PRICE,
++        WIDX_MOD_SELECT_ALL,
++        WIDX_MOD_PRICE_LABEL,
++        WIDX_MOD_PRICE,
++        WIDX_MOD_PRICE_INCREASE,
++        WIDX_MOD_PRICE_DECREASE,
++        WIDX_MOD_APPLY,
+     };
+ 
+     // clang-format off
+@@ -84,7 +115,15 @@ namespace OpenRCT2::Ui::Windows
+         makeWidget({  3, 75}, {334, 177}, WidgetType::scroll,       WindowColour::secondary, SCROLL_VERTICAL                                                       ), // list
+         makeWidget({320, 77}, { 14,  14}, WidgetType::imgBtn,       WindowColour::secondary, ImageId(SPR_G2_RCT1_CLOSE_BUTTON_0)                                   ),
+         makeWidget({320, 91}, { 14,  14}, WidgetType::imgBtn,       WindowColour::secondary, ImageId(SPR_G2_RCT1_OPEN_BUTTON_0)                                    ),
+-        makeWidget({315,105}, { 24,  24}, WidgetType::flatBtn,      WindowColour::secondary, ImageId(SPR_DEMOLISH),              STR_QUICK_DEMOLISH_RIDE           )
++        makeWidget({315,105}, { 24,  24}, WidgetType::flatBtn,      WindowColour::secondary, ImageId(SPR_DEMOLISH),              STR_QUICK_DEMOLISH_RIDE           ),
++        // Mod Manager: Rides+ (positioned in onPrepareDraw)
++        makeWidget({  3, 62}, { 14,  14}, WidgetType::tableHeader,  WindowColour::secondary, kWidgetContentEmpty,                STR_MODS_SELECT_ALL_TIP           ), // select column header
++        makeWidget({  0, 62}, { 72,  14}, WidgetType::tableHeader,  WindowColour::secondary, kWidgetContentEmpty,                STR_MODS_COLUMN_PROFIT_TIP        ), // profit header
++        makeWidget({  0, 62}, { 64,  14}, WidgetType::tableHeader,  WindowColour::secondary, kWidgetContentEmpty,                STR_MODS_COLUMN_PRICE_TIP         ), // price header
++        makeWidget({  3,  0}, {100,  14}, WidgetType::button,       WindowColour::secondary, STR_MODS_SELECT_ALL,                STR_MODS_SELECT_ALL_TIP           ), // select all
++        makeWidget({107,  0}, { 70,  14}, WidgetType::label,        WindowColour::secondary, STR_MODS_NEW_PRICE,                 STR_MODS_NEW_PRICE_TIP            ), // new price label
++        makeHoldableSpinnerWidgets({178, 0}, { 80, 14}, WidgetType::spinner, WindowColour::secondary, kWidgetContentEmpty,      STR_MODS_NEW_PRICE_TIP            ), // new price + increase + decrease
++        makeWidget({262,  0}, {120,  14}, WidgetType::button,       WindowColour::secondary, kWidgetContentEmpty,                STR_MODS_APPLY_TIP                )  // apply
+     );
+     // clang-format on
+ 
+@@ -171,6 +210,37 @@ namespace OpenRCT2::Ui::Windows
+         STR_TOILETS_AND_INFORMATION_KIOSKS,
+     };
+ 
++    // Mod Manager: Rides+
++    static bool ModRideListPlusEnabled()
++    {
++        return Config::Get().mods.rideListPlus;
++    }
++
++    // Same rule as the price box of the ride window (income tab): shops, toilets, and rides when the park
++    // does not charge only for entry. Cash machines and first aid have no price.
++    static bool ModRideHasEditablePrice(const Ride& ride)
++    {
++        const auto& park = getGameState().park;
++        if (park.flags.has(ParkFlag::noMoney))
++            return false;
++
++        const auto& rtd = ride.getRideTypeDescriptor();
++        if (rtd.specialType == RtdSpecialType::cashMachine || rtd.specialType == RtdSpecialType::firstAid)
++            return false;
++
++        const auto* rideEntry = ride.getRideEntry();
++        if (rideEntry == nullptr)
++            return false;
++
++        return Park::RidePricesUnlocked(park) || rtd.specialType == RtdSpecialType::toilet
++            || rideEntry->shop_item[0] != ShopItem::none;
++    }
++
++    static money64 ModSortablePrice(const Ride& ride)
++    {
++        return ModRideHasEditablePrice(ride) ? ride.price[0] : -1;
++    }
++
+     class RideListWindow final : public Window
+     {
+     private:
+@@ -187,12 +257,25 @@ namespace OpenRCT2::Ui::Windows
+         };
+         std::vector<RideListEntry> _rideList;
+ 
++        // Mod Manager: Rides+
++        bool _modShown = false;
++        std::unordered_set<uint16_t> _modSelected; // RideId::ToUnderlying() of ticked rows
++        money64 _modBulkPrice = 2.00_GBP;
++        u8string _modPriceCaption;
++        u8string _modApplyCaption;
++        u8string _modFeedback;
++        int32_t _modFeedbackTicks = 0;
++
+     public:
+         void onOpen() override
+         {
+             setWidgets(_rideListWidgets);
+             WindowInitScrollWidgets(*this);
+-            WindowSetResize(*this, kWindowSize, kWindowSize * 2);
++            _modShown = ModRideListPlusEnabled();
++            if (_modShown)
++                WindowSetResize(*this, kModMinSize, kModMaxSize);
++            else
++                WindowSetResize(*this, kWindowSize, kWindowSize * 2);
+ 
+             page = PAGE_RIDES;
+             currentFrame = 0;
+@@ -297,6 +380,22 @@ namespace OpenRCT2::Ui::Windows
+                     }
+                     invalidate();
+                     break;
++                case WIDX_MOD_HEADER_SELECT:
++                case WIDX_MOD_SELECT_ALL:
++                    ModToggleSelectAll();
++                    break;
++                case WIDX_MOD_HEADER_PROFIT:
++                    ModSortBy(INFORMATION_TYPE_PROFIT);
++                    break;
++                case WIDX_MOD_HEADER_PRICE:
++                    ModSortBy(kModSortPrice);
++                    break;
++                case WIDX_MOD_PRICE:
++                    ModOpenPriceInput();
++                    break;
++                case WIDX_MOD_APPLY:
++                    ModApplyBulkPrice();
++                    break;
+             }
+         }
+ 
+@@ -306,6 +405,12 @@ namespace OpenRCT2::Ui::Windows
+          */
+         void onMouseDown(WidgetIndex widgetIndex) override
+         {
++            if (widgetIndex == WIDX_MOD_PRICE_INCREASE || widgetIndex == WIDX_MOD_PRICE_DECREASE)
++            {
++                ModStepBulkPrice(widgetIndex == WIDX_MOD_PRICE_INCREASE ? 1 : -1);
++                return;
++            }
++
+             if (widgetIndex == WIDX_OPEN_CLOSE_ALL)
+             {
+                 const auto& widget = widgets[widgetIndex];
+@@ -402,8 +507,15 @@ namespace OpenRCT2::Ui::Windows
+         {
+             currentFrame = (currentFrame + 1) % 64;
+             invalidateWidget(WIDX_TAB_1 + page);
+-            if (_windowRideListInformationType != INFORMATION_TYPE_STATUS)
++            if (_windowRideListInformationType != INFORMATION_TYPE_STATUS || _modShown)
+                 invalidate();
++
++            if (_modFeedbackTicks > 0)
++            {
++                _modFeedbackTicks--;
++                if (_modFeedbackTicks == 0)
++                    invalidate();
++            }
+         }
+ 
+         void onPeriodicUpdate() override
+@@ -413,6 +525,12 @@ namespace OpenRCT2::Ui::Windows
+ 
+         void onTextInput(WidgetIndex widgetIndex, std::string_view text) override
+         {
++            if (widgetIndex == WIDX_MOD_PRICE)
++            {
++                ModSetBulkPriceFromText(text);
++                return;
++            }
++
+             if (widgetIndex != WIDX_SEARCH_TEXT_BOX)
+                 return;
+ 
+@@ -466,6 +584,13 @@ namespace OpenRCT2::Ui::Windows
+             if (index < 0)
+                 return;
+ 
++            // Mod Manager: the checkbox column ticks the row instead of opening the ride
++            if (_modShown && screenCoords.x < kModSelectColumnWidth)
++            {
++                ModToggleSelected(_rideList[index].Id);
++                return;
++            }
++
+             // Open ride window
+             const auto selectedRideId = _rideList[index].Id;
+             if (_quickDemolishMode && Network::GetMode() != Network::Mode::client)
+@@ -502,6 +627,8 @@ namespace OpenRCT2::Ui::Windows
+          */
+         void onPrepareDraw() override
+         {
++            ModSyncEnabledState();
++
+             auto ft = Formatter();
+             ft.Add<StringId>(STR_UP);
+ 
+@@ -577,6 +704,8 @@ namespace OpenRCT2::Ui::Windows
+             }
+             widgets[WIDX_QUICK_DEMOLISH].bottom = widgets[WIDX_QUICK_DEMOLISH].top + 23;
+             widgets[WIDX_QUICK_DEMOLISH].setVisible(Network::GetMode() != Network::Mode::client);
++
++            ModPrepareDraw();
+         }
+ 
+         /**
+@@ -608,12 +737,31 @@ namespace OpenRCT2::Ui::Windows
+             auto otherStringId = ride_info_type_string_mapping[_windowRideListInformationType];
+             drawButtonCaption(widgets[WIDX_HEADER_OTHER], otherStringId, _windowRideListInformationType);
+ 
++            if (_modShown)
++            {
++                drawButtonCaption(widgets[WIDX_MOD_HEADER_PROFIT], STR_MODS_COLUMN_PROFIT, INFORMATION_TYPE_PROFIT);
++                drawButtonCaption(
++                    widgets[WIDX_MOD_HEADER_PRICE], STR_MODS_COLUMN_PRICE, static_cast<InformationType>(kModSortPrice));
++
++                const auto& selectHeader = widgets[WIDX_MOD_HEADER_SELECT];
++                const auto boxTopLeft = windowPos + ScreenCoordsXY{ selectHeader.left + 2, selectHeader.top + 2 };
++                ModPaintCheckbox(rt, { boxTopLeft, boxTopLeft + ScreenCoordsXY{ 10, 10 } }, ModAllVisibleSelected());
++            }
++
+             // Draw number of attractions on bottom
++            const auto statusY = widgets[WIDX_LIST].bottom + (_modShown ? 18 : 2);
+             auto ft = Formatter();
+             ft.Add<uint16_t>(static_cast<uint16_t>(CountVisibleItems()));
+-            drawText(
+-                rt, windowPos + ScreenCoordsXY{ 4, widgets[WIDX_LIST].bottom + 2 }, ride_list_statusbar_count_strings[page],
+-                ft);
++            drawText(rt, windowPos + ScreenCoordsXY{ 4, statusY }, ride_list_statusbar_count_strings[page], ft);
++
++            if (_modShown && _modFeedbackTicks > 0 && !_modFeedback.empty())
++            {
++                auto feedbackFt = Formatter();
++                feedbackFt.Add<const char*>(_modFeedback.c_str());
++                drawText(
++                    rt, windowPos + ScreenCoordsXY{ widgets[WIDX_LIST].right, statusY }, STR_STRING, feedbackFt,
++                    { TextAlignment::right });
++            }
+         }
+ 
+         /**
+@@ -655,7 +803,11 @@ namespace OpenRCT2::Ui::Windows
+                 ridePtr->formatNameTo(ft);
+ 
+                 auto& nameHeader = widgets[WIDX_HEADER_NAME];
+-                drawTextEllipsised(rt, { 0, y - 1 }, nameHeader.width() - 3, format, ft);
++                const auto nameX = _modShown ? nameHeader.left - 3 : 0;
++                drawTextEllipsised(rt, { nameX, y - 1 }, nameHeader.width() - 3, format, ft);
++
++                if (_modShown)
++                    ModDrawRowExtras(rt, *ridePtr, y, format);
+ 
+                 // Ride information
+                 ft = Formatter();
+@@ -988,6 +1140,9 @@ namespace OpenRCT2::Ui::Windows
+                 _rideList.push_back(std::move(entry));
+             }
+ 
++            // Mod Manager: forget ticks of rides that no longer exist
++            std::erase_if(_modSelected, [](uint16_t id) { return GetRide(RideId::FromUnderlying(id)) == nullptr; });
++
+             selectedListItem = -1;
+             SortList();
+         }
+@@ -1114,12 +1269,298 @@ namespace OpenRCT2::Ui::Windows
+                         return leftValue < rightValue;
+                     });
+                     break;
++                case kModSortPrice:
++                    SortListByPredicate([](const Ride& thisRide, const Ride& otherRide) -> bool {
++                        return ModSortablePrice(thisRide) < ModSortablePrice(otherRide);
++                    });
++                    break;
+             }
+ 
+             selectedListItem = -1;
+             invalidate();
+         }
+ 
++        // Mod Manager: Rides+ ----------------------------------------------------------------------------
++
++        void ModSyncEnabledState()
++        {
++            const bool enabled = ModRideListPlusEnabled();
++            if (enabled == _modShown)
++                return;
++
++            _modShown = enabled;
++            invalidate();
++            if (enabled)
++            {
++                WindowSetResize(*this, kModMinSize, kModMaxSize);
++            }
++            else
++            {
++                WindowSetResize(*this, kWindowSize, kWindowSize * 2);
++                if (listInformationType == kModSortPrice)
++                {
++                    listInformationType = INFORMATION_TYPE_STATUS;
++                    _windowListSortDescending = false;
++                    SortList();
++                }
++            }
++        }
++
++        void ModPrepareDraw()
++        {
++            static constexpr WidgetIndex kModWidgets[] = {
++                WIDX_MOD_HEADER_SELECT, WIDX_MOD_HEADER_PROFIT,  WIDX_MOD_HEADER_PRICE,   WIDX_MOD_SELECT_ALL, WIDX_MOD_PRICE_LABEL,
++                WIDX_MOD_PRICE,         WIDX_MOD_PRICE_INCREASE, WIDX_MOD_PRICE_DECREASE, WIDX_MOD_APPLY,
++            };
++            for (auto widgetIndex : kModWidgets)
++                widgets[widgetIndex].setVisible(_modShown);
++
++            if (!_modShown)
++                return;
++
++            // Columns: [tick][name][other][v][profit/h][price]
++            auto& list = widgets[WIDX_LIST];
++            list.bottom = height - 33;
++
++            auto& selectHeader = widgets[WIDX_MOD_HEADER_SELECT];
++            selectHeader.left = list.left;
++            selectHeader.right = selectHeader.left + kModSelectColumnWidth - 1;
++
++            auto& priceHeader = widgets[WIDX_MOD_HEADER_PRICE];
++            priceHeader.right = list.right - 1;
++            priceHeader.left = priceHeader.right - 75;
++
++            auto& profitHeader = widgets[WIDX_MOD_HEADER_PROFIT];
++            profitHeader.right = priceHeader.left - 1;
++            profitHeader.left = profitHeader.right - 79;
++
++            auto& customise = widgets[WIDX_HEADER_CUSTOMISE];
++            customise.right = profitHeader.left - 1;
++            customise.left = customise.right - 14;
++
++            auto& nameHeader = widgets[WIDX_HEADER_NAME];
++            nameHeader.left = selectHeader.right + 1;
++            const auto columnWidth = (customise.left - nameHeader.left) / 2;
++            nameHeader.right = nameHeader.left + columnWidth - 1;
++
++            auto& otherHeader = widgets[WIDX_HEADER_OTHER];
++            otherHeader.left = nameHeader.right + 1;
++            otherHeader.right = customise.left - 1;
++
++            // Bottom bar: [Select all] New price: [ $2.00 -+] [Apply to N]
++            const int16_t barTop = list.bottom + 3;
++            const int16_t barBottom = barTop + 13;
++            const auto place = [this, barTop, barBottom](WidgetIndex widgetIndex, int16_t left, int16_t widgetWidth) {
++                auto& widget = widgets[widgetIndex];
++                widget.left = left;
++                widget.right = left + widgetWidth - 1;
++                widget.top = barTop;
++                widget.bottom = barBottom;
++            };
++            place(WIDX_MOD_SELECT_ALL, 3, 100);
++            place(WIDX_MOD_PRICE_LABEL, 107, 70);
++            place(WIDX_MOD_PRICE, 178, 100);
++            place(WIDX_MOD_PRICE_DECREASE, 178 + 100 - 26, 13);
++            place(WIDX_MOD_PRICE_INCREASE, 178 + 100 - 13, 12);
++            for (auto widgetIndex : { WIDX_MOD_PRICE_DECREASE, WIDX_MOD_PRICE_INCREASE })
++            {
++                widgets[widgetIndex].top = barTop + 1;
++                widgets[widgetIndex].bottom = barBottom - 1;
++            }
++            place(WIDX_MOD_APPLY, 282, 120);
++
++            widgets[WIDX_MOD_SELECT_ALL].setString(ModAllVisibleSelected() ? STR_MODS_SELECT_NONE : STR_MODS_SELECT_ALL);
++
++            _modPriceCaption = _modBulkPrice == 0 ? u8string(LanguageGetString(STR_FREE))
++                                                  : FormatStringID(STR_CURRENCY2DP, _modBulkPrice);
++            widgets[WIDX_MOD_PRICE].setString(_modPriceCaption.c_str());
++
++            const auto selectedCount = ModCountSelectedVisible();
++            _modApplyCaption = FormatStringID(STR_MODS_APPLY_COUNT, static_cast<int32_t>(selectedCount));
++            widgets[WIDX_MOD_APPLY].setString(_modApplyCaption.c_str());
++            setWidgetDisabled(WIDX_MOD_APPLY, selectedCount == 0);
++        }
++
++        void ModPaintCheckbox(RenderTarget& rt, const ScreenRect& rect, bool checked)
++        {
++            Rectangle::fillInset(
++                rt, rect, colours[1], Rectangle::BorderStyle::inset, Rectangle::FillBrightness::dark,
++                Rectangle::FillMode::dontLightenWhenInset);
++            if (checked)
++            {
++                auto checkmark = Formatter();
++                checkmark.Add<StringId>(STR_STRING);
++                checkmark.Add<const char*>(kCheckMarkString);
++                drawText(rt, ScreenCoordsXY{ rect.getLeft() + 1, rect.getTop() }, STR_WINDOW_COLOUR_2_STRINGID, checkmark);
++            }
++        }
++
++        void ModDrawRowExtras(RenderTarget& rt, const Ride& ride, int32_t y, StringId format)
++        {
++            ModPaintCheckbox(rt, { { 1, y }, { 11, y + 10 } }, _modSelected.contains(ride.id.ToUnderlying()));
++
++            // Profit per hour (red when the ride loses money)
++            {
++                const auto& header = widgets[WIDX_MOD_HEADER_PROFIT];
++                auto ft = Formatter();
++                if (ride.profit != kMoney64Undefined)
++                {
++                    ft.Add<StringId>(ride.profit < 0 ? STR_CURRENCY2DP_NEGATIVE : STR_CURRENCY2DP);
++                    ft.Add<money64>(ride.profit);
++                }
++                else
++                {
++                    ft.Add<StringId>(STR_MODS_PRICE_UNAVAILABLE);
++                }
++                drawTextEllipsised(rt, { header.left - 3, y - 1 }, header.width() - 3, format, ft);
++            }
++
++            // Price (main ticket or main item; "-" when this ride has no price of its own)
++            {
++                const auto& header = widgets[WIDX_MOD_HEADER_PRICE];
++                auto ft = Formatter();
++                if (!ModRideHasEditablePrice(ride))
++                {
++                    ft.Add<StringId>(STR_MODS_PRICE_UNAVAILABLE);
++                }
++                else if (ride.price[0] == 0)
++                {
++                    ft.Add<StringId>(STR_FREE);
++                }
++                else
++                {
++                    ft.Add<StringId>(STR_CURRENCY2DP);
++                    ft.Add<money64>(ride.price[0]);
++                }
++                // The header also covers the vertical scrollbar.
++                drawTextEllipsised(rt, { header.left - 3, y - 1 }, header.width() - 3 - kScrollBarWidth, format, ft);
++            }
++        }
++
++        void ModSortBy(uint16_t sortType)
++        {
++            if (listInformationType != sortType)
++            {
++                listInformationType = sortType;
++                _windowListSortDescending = true;
++            }
++            else
++            {
++                _windowListSortDescending ^= true;
++            }
++            SortList();
++        }
++
++        bool ModIsSelected(RideId id) const
++        {
++            return _modSelected.contains(id.ToUnderlying());
++        }
++
++        size_t ModCountSelectedVisible() const
++        {
++            return std::count_if(_rideList.begin(), _rideList.end(), [this](const RideListEntry& entry) {
++                return entry.Visible && ModIsSelected(entry.Id);
++            });
++        }
++
++        bool ModAllVisibleSelected() const
++        {
++            bool anyVisible = false;
++            for (const auto& entry : _rideList)
++            {
++                if (!entry.Visible)
++                    continue;
++                anyVisible = true;
++                if (!ModIsSelected(entry.Id))
++                    return false;
++            }
++            return anyVisible;
++        }
++
++        void ModToggleSelected(RideId id)
++        {
++            const auto key = id.ToUnderlying();
++            if (_modSelected.erase(key) == 0)
++                _modSelected.insert(key);
++            invalidate();
++        }
++
++        void ModToggleSelectAll()
++        {
++            const bool selectAll = !ModAllVisibleSelected();
++            for (const auto& entry : _rideList)
++            {
++                if (!entry.Visible)
++                    continue;
++                if (selectAll)
++                    _modSelected.insert(entry.Id.ToUnderlying());
++                else
++                    _modSelected.erase(entry.Id.ToUnderlying());
++            }
++            invalidate();
++        }
++
++        void ModStepBulkPrice(int32_t direction)
++        {
++            _modBulkPrice = std::clamp<money64>(_modBulkPrice + direction, kRideMinPrice, kRideMaxPrice);
++            invalidate();
++        }
++
++        void ModOpenPriceInput()
++        {
++            utf8 buffer[kMoneyStringMaxlength] = {};
++            MoneyToString(_modBulkPrice, buffer, kMoneyStringMaxlength, true);
++            WindowTextInputRawOpen(
++                this, WIDX_MOD_PRICE, STR_ENTER_NEW_VALUE, STR_ENTER_NEW_VALUE, {}, buffer, kMoneyStringMaxlength);
++        }
++
++        void ModSetBulkPriceFromText(std::string_view text)
++        {
++            if (text.empty())
++                return;
++
++            std::string strText{ text };
++            const money64 price = StringToMoney(strText.c_str());
++            if (price == kMoney64Undefined)
++                return;
++
++            _modBulkPrice = std::clamp(price, kRideMinPrice, kRideMaxPrice);
++            invalidate();
++        }
++
++        void ModApplyBulkPrice()
++        {
++            int32_t applied = 0;
++            int32_t skipped = 0;
++            for (const auto& entry : _rideList)
++            {
++                if (!entry.Visible || !ModIsSelected(entry.Id))
++                    continue;
++
++                const auto* ride = GetRide(entry.Id);
++                if (ride == nullptr)
++                    continue;
++
++                if (!ModRideHasEditablePrice(*ride))
++                {
++                    skipped++;
++                    continue;
++                }
++
++                auto rideSetPriceAction = GameActions::RideSetPriceAction(entry.Id, _modBulkPrice, true);
++                const auto result = GameActions::Execute(&rideSetPriceAction, getGameState());
++                if (result.error == GameActions::Status::ok)
++                    applied++;
++                else
++                    skipped++;
++            }
++
++            _modFeedback = skipped > 0 ? FormatStringID(STR_MODS_APPLIED_SKIPPED, applied, skipped)
++                                       : FormatStringID(STR_MODS_APPLIED, applied);
++            _modFeedbackTicks = 40 * 6;
++            invalidate();
++        }
++
+         // window_ride_list_close_all
+         void CloseAllRides()
+         {
+@@ -1161,9 +1602,9 @@ namespace OpenRCT2::Ui::Windows
+         auto* window = windowMgr->BringToFrontByClass(WindowClass::rideList);
+         if (window == nullptr)
+         {
++            const auto size = ModRideListPlusEnabled() ? kModWindowSize : kWindowSize;
+             window = windowMgr->Create<RideListWindow>(
+-                WindowClass::rideList, ScreenCoordsXY(32, 32), kWindowSize,
+-                { WindowFlag::higherContrastOnPress, WindowFlag::resizable });
++                WindowClass::rideList, ScreenCoordsXY(32, 32), size, { WindowFlag::higherContrastOnPress, WindowFlag::resizable });
+         }
+         return window;
+     }
+diff --git a/src/openrct2-ui/windows/TopToolbar.cpp b/src/openrct2-ui/windows/TopToolbar.cpp
+index cfa7da2..3cd005c 100644
+--- a/src/openrct2-ui/windows/TopToolbar.cpp
++++ b/src/openrct2-ui/windows/TopToolbar.cpp
+@@ -85,6 +85,7 @@ namespace OpenRCT2::Ui::Windows
+         WIDX_NEWS,
+         WIDX_NETWORK,
+         WIDX_CHAT,
++        WIDX_MODS, // Mod Manager: opens the Mods window
+ 
+         WIDX_SEPARATOR,
+     };
+@@ -201,6 +202,7 @@ namespace OpenRCT2::Ui::Windows
+         WIDX_ROTATE_CLOCKWISE,
+         WIDX_VIEW_MENU,
+         WIDX_MAP,
++        WIDX_MODS,
+     };
+ 
+     static constexpr std::array kWidgetOrderRightGroup = {
+@@ -265,6 +267,7 @@ namespace OpenRCT2::Ui::Windows
+         makeRemapWidget({ 30, 0}, {30, kTopToolbarHeight + 1}, WidgetType::trnBtn, WindowColour::quaternary, SPR_TAB_TOOLBAR,            STR_SHOW_RECENT_MESSAGES_TIP      ), // News
+         makeRemapWidget({ 30, 0}, {30, kTopToolbarHeight + 1}, WidgetType::trnBtn, WindowColour::primary   , SPR_G2_TOOLBAR_MULTIPLAYER, STR_SHOW_MULTIPLAYER_STATUS_TIP   ), // Network
+         makeRemapWidget({ 30, 0}, {30, kTopToolbarHeight + 1}, WidgetType::trnBtn, WindowColour::primary   , SPR_TAB_TOOLBAR,            STR_TOOLBAR_CHAT_TIP              ), // Chat
++        makeRemapWidget({ 30, 0}, {30, kTopToolbarHeight + 1}, WidgetType::trnBtn, WindowColour::secondary , SPR_TAB_TOOLBAR,            STR_MODS_TOOLBAR_TIP              ), // Mods (Mod Manager)
+         makeWidget     ({  0, 0}, {10,                     1}, WidgetType::empty,  WindowColour::primary                                                                   )  // Artificial widget separator
+     );
+     // clang-format on
+@@ -855,6 +858,9 @@ namespace OpenRCT2::Ui::Windows
+                 case WIDX_NEWS:
+                     ContextOpenWindow(WindowClass::recentNews);
+                     break;
++                case WIDX_MODS:
++                    ContextOpenWindow(WindowClass::mods);
++                    break;
+                 case WIDX_MUTE:
+                     Audio::ToggleAllSounds();
+                     break;
+@@ -1444,6 +1450,15 @@ namespace OpenRCT2::Ui::Windows
+                 drawText(rt, screenPos + ScreenCoordsXY{ 23, 1 }, STR_COMMA16, ft, { colour, TextAlignment::right });
+             }
+ 
++            // Draw mods button (Mod Manager)
++            if (widgets[WIDX_MODS].isVisible())
++            {
++                screenPos = windowPos + ScreenCoordsXY{ widgets[WIDX_MODS].left, widgets[WIDX_MODS].top - 1 };
++                if (widgetIsPressed(*this, WIDX_MODS))
++                    screenPos.y++;
++                GfxDrawSprite(rt, ImageId(SPR_TAB_WRENCH_0), screenPos);
++            }
++
+             if (widgets[WIDX_ROTATE_ANTI_CLOCKWISE].isVisible())
+             {
+                 screenPos = windowPos
+diff --git a/src/openrct2-ui/windows/Windows.h b/src/openrct2-ui/windows/Windows.h
+index 0c33f3f..4cd1e26 100644
+--- a/src/openrct2-ui/windows/Windows.h
++++ b/src/openrct2-ui/windows/Windows.h
+@@ -65,6 +65,9 @@ namespace OpenRCT2::Ui::Windows
+     // AssetPacks
+     WindowBase* AssetPacksOpen();
+ 
++    // Mods (Mod Manager): opened by the top toolbar button
++    WindowBase* ModsOpen();
++
+     // Banner
+     WindowBase* BannerOpen(WindowNumber number);
+ 
+diff --git a/src/openrct2/Version.cpp b/src/openrct2/Version.cpp
+index 7b3c027..a462883 100644
+--- a/src/openrct2/Version.cpp
++++ b/src/openrct2/Version.cpp
+@@ -36,6 +36,7 @@ const char gVersionInfoFull[] = OPENRCT2_NAME ", "
+ #else
+                                               "v" kOpenRCT2Version
+ #endif
++                                              " + Mod Manager v" OPENRCT2_MOD_MANAGER_VERSION
+ #if defined(OPENRCT2_BRANCH) || defined(OPENRCT2_COMMIT_SHA1_SHORT) || !defined(NDEBUG)
+                                               " ("
+     #if defined(OPENRCT2_BRANCH) && defined(OPENRCT2_COMMIT_SHA1_SHORT)
+diff --git a/src/openrct2/Version.h b/src/openrct2/Version.h
+index 0c58e62..6b6842b 100644
+--- a/src/openrct2/Version.h
++++ b/src/openrct2/Version.h
+@@ -13,6 +13,9 @@
+ 
+ #define OPENRCT2_NAME "OpenRCT2"
+ #define kOpenRCT2Version "0.5.7"
++// Mod Manager (unofficial): shown after the OpenRCT2 version so a modded build is never mistaken for an
++// official one (title screen, About window, saved parks).
++#define OPENRCT2_MOD_MANAGER_VERSION "1.0.0"
+ 
+ #if defined(__amd64__) || defined(_M_AMD64)
+     #define OPENRCT2_ARCHITECTURE "x86-64"
+diff --git a/src/openrct2/config/Config.cpp b/src/openrct2/config/Config.cpp
+index 8590b14..10441d2 100644
+--- a/src/openrct2/config/Config.cpp
++++ b/src/openrct2/config/Config.cpp
+@@ -650,6 +650,23 @@ namespace OpenRCT2::Config
+         writer->WriteString("allowed_hosts", model->allowedHosts);
+     }
+ 
++    static void ReadMods(IIniReader* reader)
++    {
++        auto model = &_config.mods;
++        model->rideListPlus = true;
++        if (reader->ReadSection("mods"))
++        {
++            model->rideListPlus = reader->GetBoolean("ride_list_plus", true);
++        }
++    }
++
++    static void WriteMods(IIniWriter* writer)
++    {
++        auto model = &_config.mods;
++        writer->WriteSection("mods");
++        writer->WriteBoolean("ride_list_plus", model->rideListPlus);
++    }
++
+     bool SetDefaults()
+     {
+         try
+@@ -662,6 +679,7 @@ namespace OpenRCT2::Config
+             ReadNotifications(reader.get());
+             ReadFont(reader.get());
+             ReadPlugin(reader.get());
++            ReadMods(reader.get());
+             return true;
+         }
+         catch (const std::exception&)
+@@ -683,6 +701,7 @@ namespace OpenRCT2::Config
+             ReadNotifications(reader.get());
+             ReadFont(reader.get());
+             ReadPlugin(reader.get());
++            ReadMods(reader.get());
+             return true;
+         }
+         catch (const std::exception&)
+@@ -707,6 +726,7 @@ namespace OpenRCT2::Config
+             WriteNotifications(writer.get());
+             WriteFont(writer.get());
+             WritePlugin(writer.get());
++            WriteMods(writer.get());
+             return true;
+         }
+         catch (const std::exception& ex)
+diff --git a/src/openrct2/config/Config.h b/src/openrct2/config/Config.h
+index 68acf54..3395813 100644
+--- a/src/openrct2/config/Config.h
++++ b/src/openrct2/config/Config.h
+@@ -237,6 +237,12 @@ namespace OpenRCT2::Config
+         u8string allowedHosts;
+     };
+ 
++    // Built-in mods (Mod Manager, unofficial): turned on and off in the Mods window (top toolbar button).
++    struct Mods
++    {
++        bool rideListPlus; // Rides+: profit per hour, price and bulk pricing in the ride list
++    };
++
+     struct Config
+     {
+         Config() = default;
+@@ -251,6 +257,7 @@ namespace OpenRCT2::Config
+         Notification notifications;
+         Font fonts;
+         Plugin plugin;
++        Mods mods;
+     };
+ 
+     Config& Get();
+diff --git a/src/openrct2/interface/InteractiveConsole.cpp b/src/openrct2/interface/InteractiveConsole.cpp
+index dff5988..ae0accb 100644
+--- a/src/openrct2/interface/InteractiveConsole.cpp
++++ b/src/openrct2/interface/InteractiveConsole.cpp
+@@ -38,6 +38,7 @@
+ #include "../entity/EntityList.h"
+ #include "../entity/EntityRegistry.h"
+ #include "../entity/Staff.h"
++#include "../interface/Screenshot.h"
+ #include "../interface/WindowBase.h"
+ #include "../localisation/Formatting.h"
+ #include "../localisation/StringIds.h"
+@@ -1206,6 +1207,16 @@ static void ConsoleCommandOpen(InteractiveConsole& console, const arguments_t& a
+         {
+             ContextOpenWindow(WindowClass::themes);
+         }
++        else if (argv[0] == "mods")
++        {
++            // Mod Manager
++            ContextOpenWindow(WindowClass::mods);
++        }
++        else if (argv[0] == "ride_list" && InvalidArguments(&invalidTitle, !title))
++        {
++            // Mod Manager
++            ContextOpenWindow(WindowClass::rideList);
++        }
+         else if (invalidTitle)
+         {
+             console.WriteLineError("Cannot open this window in the title screen.");
+@@ -1217,6 +1228,13 @@ static void ConsoleCommandOpen(InteractiveConsole& console, const arguments_t& a
+     }
+ }
+ 
++// Mod Manager: same as File > Screenshot (the whole game window, with the open windows)
++static void ConsoleCommandScreenshot(InteractiveConsole& console, [[maybe_unused]] const arguments_t& argv)
++{
++    gScreenshotCountdown = 2;
++    console.WriteLine("Screenshot requested.");
++}
++
+ static void ConsoleCommandRemoveUnusedObjects(InteractiveConsole& console, [[maybe_unused]] const arguments_t& argv)
+ {
+     int32_t result = Editor::RemoveUnusedObjects();
+@@ -1809,6 +1827,8 @@ static constexpr const utf8* console_window_table[] = {
+     "options",
+     "themes",
+     "title_sequences",
++    "mods",
++    "ride_list",
+ };
+ // clang-format on
+ 
+@@ -1833,6 +1853,7 @@ static constexpr ConsoleCommand console_command_table[] = {
+     { "load_park", ConsoleCommandLoadPark, "Load park from save directory or by absolute path", "load_park <filename>" },
+     { "object_count", ConsoleCommandCountObjects, "Shows the number of objects of each type in the scenario.", "object_count" },
+     { "open", ConsoleCommandOpen, "Opens the window with the give name.", "open <window>." },
++    { "screenshot", ConsoleCommandScreenshot, "Takes a screenshot of the whole game window.", "screenshot" },
+     { "quit", ConsoleCommandClose, "Closes the console.", "quit" },
+     { "remove_unused_objects", ConsoleCommandRemoveUnusedObjects, "Removes all the unused objects from the object selection.",
+       "remove_unused_objects" },
+diff --git a/src/openrct2/interface/WindowClasses.h b/src/openrct2/interface/WindowClasses.h
+index a71064e..751e708 100644
+--- a/src/openrct2/interface/WindowClasses.h
++++ b/src/openrct2/interface/WindowClasses.h
+@@ -97,6 +97,7 @@ namespace OpenRCT2
+         editorParkEntrance = 139,
+         editorStepController = 140,
+         editorStatusLine = 141,
++        mods = 142,
+ 
+         // Only used for colour schemes
+         staff = 220,
+diff --git a/src/openrct2/scripting/ScriptEngine.cpp b/src/openrct2/scripting/ScriptEngine.cpp
+index bb88d98..a3c9aac 100644
+--- a/src/openrct2/scripting/ScriptEngine.cpp
++++ b/src/openrct2/scripting/ScriptEngine.cpp
+@@ -940,6 +940,29 @@ void ScriptEngine::StopUnloadRegisterAllPlugins()
+     }
+ }
+ 
++void ScriptEngine::RescanPluginsForModsManager()
++{
++    if (!_initialised)
++        return;
++
++    // Unregisters (stops and unloads) files that were disabled and registers files that were enabled.
++    RefreshPlugins();
++
++    // A newly registered plugin only starts if its group is already running, like at startup.
++    for (auto& plugin : _plugins)
++    {
++        if (plugin->HasStarted())
++            continue;
++
++        const auto transient = plugin->IsTransient();
++        if ((!transient && _intransientPluginsStarted) || (transient && _transientPluginsStarted))
++        {
++            LoadPlugin(plugin);
++            StartPlugin(plugin);
++        }
++    }
++}
++
+ void ScriptEngine::LoadTransientPlugins()
+ {
+     if (!_initialised)
+diff --git a/src/openrct2/scripting/ScriptEngine.h b/src/openrct2/scripting/ScriptEngine.h
+index cc52747..f43d27f 100644
+--- a/src/openrct2/scripting/ScriptEngine.h
++++ b/src/openrct2/scripting/ScriptEngine.h
+@@ -228,6 +228,8 @@ namespace OpenRCT2::Scripting
+         void LoadTransientPlugins();
+         void UnloadTransientPlugins();
+         void StopUnloadRegisterAllPlugins();
++        // Mod Manager: rescans the plugin folder after the Mods window turns a plugin file on or off.
++        void RescanPluginsForModsManager();
+         void Tick();
+         std::future<void> Eval(const std::string& s);
+         void ExecutePluginCall(
+-- 
+2.56.0.windows.2
+
